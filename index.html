@@ -248,8 +248,8 @@
 
         <div class="flex items-center gap-2.5">
             <div id="firebase-badge" class="flex items-center gap-2 px-3.5 py-2 rounded-full vision-glass text-xs text-stone-300">
-                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                <span>Онлайн-замовлення</span>
+                <span id="tg-status-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span id="tg-status-label">Онлайн-замовлення</span>
             </div>
         </div>
     </header>
@@ -651,7 +651,6 @@
             const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
             camera.position.z = 18;
 
-            // Освітлення, яке плавно змінює колір між Кавою (золото) та Чаєм (смарагд)
             const ambientLight = new THREE.AmbientLight(0x3a2010, 1.45);
             scene.add(ambientLight);
 
@@ -667,7 +666,6 @@
             rimLight.position.set(0, 15, -10);
             scene.add(rimLight);
 
-            // 1. Геометрія об'ємного кавового зерна
             function createCoffeeBeanGeometry() {
                 const geo = new THREE.SphereGeometry(0.55, 24, 24);
                 geo.scale(0.72, 1.15, 0.52);
@@ -690,7 +688,6 @@
                 return geo;
             }
 
-            // 2. Геометрія 3D чайного листочка з вигином
             function createTeaLeafGeometry() {
                 const shape = new THREE.Shape();
                 shape.moveTo(0, -0.95);
@@ -706,7 +703,6 @@
                     curveSegments: 16
                 });
 
-                // Надаємо листочку природного 3D-вигину
                 const pos = geo.attributes.position;
                 for (let i = 0; i < pos.count; i++) {
                     const x = pos.getX(i);
@@ -729,12 +725,10 @@
 
             const itemCount = window.innerWidth < 768 ? 26 : 48;
 
-            // Група кавових зерен
             const coffeeGroup = new THREE.Group();
             const coffeeObjects = [];
             scene.add(coffeeGroup);
 
-            // Група чайних листочків
             const teaGroup = new THREE.Group();
             const teaObjects = [];
             teaGroup.visible = false;
@@ -756,7 +750,6 @@
                     baseY: py
                 };
 
-                // Кавове зерно
                 const beanMesh = new THREE.Mesh(beanGeo, i % 3 === 0 ? beanMatGold : beanMatDark);
                 beanMesh.position.set(px, py, pz);
                 beanMesh.rotation.set(rx, ry, rz);
@@ -764,7 +757,6 @@
                 coffeeGroup.add(beanMesh);
                 coffeeObjects.push({ mesh: beanMesh, ...meta });
 
-                // Чайний листочок
                 const leafMesh = new THREE.Mesh(leafGeo, i % 3 === 0 ? leafMatLime : leafMatEmerald);
                 leafMesh.position.set(px, py, pz);
                 leafMesh.rotation.set(rx, ry, rz);
@@ -773,7 +765,6 @@
                 teaObjects.push({ mesh: leafMesh, ...meta });
             }
 
-            // Золотий / Смарагдовий пил у повітрі
             const particleCount = window.innerWidth < 768 ? 220 : 480;
             const particlesGeo = new THREE.BufferGeometry();
             const positions = new Float32Array(particleCount * 3);
@@ -797,7 +788,6 @@
             const dustPoints = new THREE.Points(particlesGeo, particlesMat);
             scene.add(dustPoints);
 
-            // Цільові кольори для плавного переходу між режимами "Кава" і "Чай"
             const themeTargets = {
                 isTea: false,
                 fogColor: new THREE.Color(0x050302),
@@ -808,7 +798,6 @@
                 dustColor: new THREE.Color(0xfbbf24)
             };
 
-            // Глобальний перемикач 3D-теми
             window.set3DTheme = function(mode) {
                 const isTea = mode === 'tea';
                 themeTargets.isTea = isTea;
@@ -832,7 +821,6 @@
                 }
             };
 
-            // Інтерактивний паралакс
             let targetMouseX = 0;
             let targetMouseY = 0;
             window.addEventListener('mousemove', (e) => {
@@ -852,13 +840,11 @@
                 renderer.setSize(window.innerWidth, window.innerHeight);
             });
 
-            // Головний цикл анімації
             const clock = new THREE.Clock();
             function animate() {
                 requestAnimationFrame(animate);
                 const elapsed = clock.getElapsedTime();
 
-                // Плавна інтерполяція кольорів освітлення та туману
                 fog.color.lerp(themeTargets.fogColor, 0.06);
                 ambientLight.color.lerp(themeTargets.ambientColor, 0.06);
                 mainLight1.color.lerp(themeTargets.light1Color, 0.06);
@@ -919,39 +905,62 @@
 
         // ВШИТИЙ ТОКЕН ВАШОГО БОТА @KavaLvivzamovleniy1849_bot ТА ПАРОЛЬ БАРИСТИ
         const BOT_TOKEN = "9138493267:AAFkrc1GC4jD8xO_hDe9LH0H9DymKOTQm3s";
-        const ADMIN_COMMAND = "/admin 183849";
+        const ADMIN_PASSWORD = "183849";
+
+        // Локальний резерв на випадок, якщо в Firebase Console ще закриті правила запису
+        function getLocalAdmins() {
+            try {
+                return JSON.parse(localStorage.getItem('kava_tg_admins') || '[]');
+            } catch (_) {
+                return [];
+            }
+        }
+        function saveLocalAdmins(ids) {
+            try {
+                localStorage.setItem('kava_tg_admins', JSON.stringify(Array.from(ids)));
+            } catch (_) {}
+        }
+
+        let isSyncingBot = false;
 
         // ==========================================
         // СИНХРОНІЗАЦІЯ TELEGRAM БОТА:
-        // 1) Обробка /start (без підказки пароля у чаті!)
-        // 2) Обробка /admin 183849 + миттєве видалення повідомлення з паролем із чату
-        // 3) Обробка натискання кнопки "✅ Замовлення видано" -> видалення чеку з Firebase
+        // - Читає останні оновлення з Telegram API
+        // - Приймає як "/admin 183849", так і просто "183849"
+        // - Миттєво видаляє повідомлення з паролем із чату
+        // - Видаляє замовлення з Firebase при натисканні "✅ Замовлення видано"
         // ==========================================
         async function syncTelegramBot() {
-            const adminChatIds = new Set();
+            if (isSyncingBot) return getLocalAdmins();
+            isSyncingBot = true;
 
-            // Завантажуємо авторизованих адміністраторів із Firebase
+            const adminChatIds = new Set(getLocalAdmins().map(String));
+
             try {
-                const adminsSnap = await get(ref(rtdb, 'telegram_admins'));
-                if (adminsSnap.exists()) {
-                    const data = adminsSnap.val();
-                    Object.keys(data).forEach(id => {
-                        if (data[id] === true) adminChatIds.add(String(id));
-                    });
+                // 1) Завантажуємо збережених адміністраторів із Firebase
+                try {
+                    const adminsSnap = await get(ref(rtdb, 'telegram_admins'));
+                    if (adminsSnap.exists()) {
+                        const data = adminsSnap.val();
+                        Object.keys(data).forEach(id => {
+                            if (data[id] === true) adminChatIds.add(String(id));
+                        });
+                    }
+                } catch (e) {
+                    console.warn('Firebase read telegram_admins:', e.message);
                 }
-            } catch (e) {
-                console.warn('Не вдалося зчитати telegram_admins з Firebase:', e);
-            }
 
-            // Перевіряємо нові події в Telegram Bot API (повідомлення та натискання кнопок)
-            try {
-                let lastOffset = 0;
+                // 2) Отримуємо останні події з Telegram (читаємо останні 100 подій без втрат)
+                let lastOffset = Number(localStorage.getItem('kava_tg_offset') || '0');
                 try {
                     const offsetSnap = await get(ref(rtdb, 'telegram_meta/last_update_id'));
-                    if (offsetSnap.exists()) lastOffset = Number(offsetSnap.val()) + 1;
+                    if (offsetSnap.exists()) {
+                        const fbOffset = Number(offsetSnap.val()) + 1;
+                        if (fbOffset > lastOffset) lastOffset = fbOffset;
+                    }
                 } catch (_) {}
 
-                const updatesResp = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getUpdates?offset=${lastOffset}&limit=50`);
+                const updatesResp = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getUpdates?offset=${lastOffset}&limit=100`);
                 const updatesData = await updatesResp.json();
 
                 if (updatesData.ok && Array.isArray(updatesData.result) && updatesData.result.length > 0) {
@@ -968,13 +977,11 @@
                             if (cbData.startsWith('done:')) {
                                 const orderKey = cbData.slice(5);
                                 try {
-                                    // Видаляємо замовлення з бази даних Firebase, щоб не засмічувати базу
                                     await remove(ref(rtdb, `orders/${orderKey}`));
                                 } catch (err) {
-                                    console.error('Помилка видалення замовлення з Firebase:', err);
+                                    console.error('Firebase remove order error:', err);
                                 }
 
-                                // Підтверджуємо натискання в Telegram
                                 await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/answerCallbackQuery`, {
                                     method: 'POST',
                                     headers: { 'Content-Type': 'application/json' },
@@ -982,9 +989,8 @@
                                         callback_query_id: cb.id,
                                         text: '✅ Замовлення видано та видалено з бази!'
                                     })
-                                });
+                                }).catch(() => {});
 
-                                // Прибираємо кнопку та позначаємо чек як виданий
                                 if (cb.message && cb.message.chat) {
                                     const oldText = cb.message.text || '';
                                     await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/editMessageText`, {
@@ -996,13 +1002,13 @@
                                             text: `${oldText}\n\n✅ <b>СТАТУС: ЗАМОВЛЕННЯ ВИДАНО</b> <i>(видалено з бази)</i>`,
                                             parse_mode: 'HTML'
                                         })
-                                    });
+                                    }).catch(() => {});
                                 }
                             }
                             continue;
                         }
 
-                        // Б) Обробка текстових команд (/start та введення пароля)
+                        // Б) Обробка повідомлень (/start або пароль)
                         const msg = upd.message;
                         if (!msg || !msg.text || !msg.chat) continue;
 
@@ -1010,7 +1016,6 @@
                         const text = msg.text.trim();
 
                         if (text === '/start') {
-                            // Відповідаємо БЕЗ вказання пароля в чаті!
                             await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
                                 method: 'POST',
                                 headers: { 'Content-Type': 'application/json' },
@@ -1019,25 +1024,26 @@
                                     text: '🔐 <b>Доступ до панелі баристи</b>\n\nВведіть секретний пароль адміністратора:',
                                     parse_mode: 'HTML'
                                 })
-                            });
-                        } else if (text === ADMIN_COMMAND) {
-                            // Видаляємо повідомлення з паролем із чату для безпеки
-                            try {
-                                await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/deleteMessage`, {
-                                    method: 'POST',
-                                    headers: { 'Content-Type': 'application/json' },
-                                    body: JSON.stringify({
-                                        chat_id: chatId,
-                                        message_id: msg.message_id
-                                    })
-                                });
-                            } catch (_) {}
+                            }).catch(() => {});
+                        } else if (text === `/admin ${ADMIN_PASSWORD}` || text === ADMIN_PASSWORD) {
+                            // Миттєво видаляємо повідомлення з паролем із чату
+                            await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/deleteMessage`, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                    chat_id: chatId,
+                                    message_id: msg.message_id
+                                })
+                            }).catch(() => {});
 
-                            // Авторизуємо адміністратора та зберігаємо у Firebase
                             adminChatIds.add(chatId);
+                            saveLocalAdmins(adminChatIds);
+
                             try {
                                 await set(ref(rtdb, `telegram_admins/${chatId}`), true);
-                            } catch (_) {}
+                            } catch (e) {
+                                console.warn('Firebase write telegram_admins failed (check Rules):', e.message);
+                            }
 
                             await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
                                 method: 'POST',
@@ -1047,27 +1053,44 @@
                                     text: '✅ <b>Авторизацію підтверджено!</b>\n\nУсі нові замовлення миттєво приходитимуть сюди зі звуком та кнопкою видачі.',
                                     parse_mode: 'HTML'
                                 })
-                            });
+                            }).catch(() => {});
                         }
                     }
 
-                    // Фіксуємо останній оброблений update_id у Firebase
                     if (maxUpdateId >= 0) {
+                        const nextOffset = maxUpdateId + 1;
+                        localStorage.setItem('kava_tg_offset', String(nextOffset));
                         try {
                             await set(ref(rtdb, 'telegram_meta/last_update_id'), maxUpdateId);
                         } catch (_) {}
                     }
                 }
             } catch (e) {
-                console.warn('Помилка перевірки getUpdates:', e);
+                console.warn('Telegram sync error:', e);
+            } finally {
+                saveLocalAdmins(adminChatIds);
+                isSyncingBot = false;
+            }
+
+            // Оновлюємо індикатор підключення бота в шапці
+            const statusLabel = document.getElementById('tg-status-label');
+            const statusDot = document.getElementById('tg-status-dot');
+            if (statusLabel && statusDot) {
+                if (adminChatIds.size > 0) {
+                    statusLabel.textContent = `Бот активний (${adminChatIds.size})`;
+                    statusDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+                } else {
+                    statusLabel.textContent = 'Очікує вхід баристи';
+                    statusDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+                }
             }
 
             return Array.from(adminChatIds);
         }
 
-        // Регулярна синхронізація (працює з будь-якого відкритого пристрою)
+        // Регулярна синхронізація кожні 3 секунди
         syncTelegramBot();
-        setInterval(syncTelegramBot, 5000);
+        setInterval(syncTelegramBot, 3000);
 
         // ==========================================
         // 1. ДАНІ МЕНЮ (КАВА + ЧАЇ)
@@ -1099,7 +1122,7 @@
             { id: 'tea-multifruit', name: 'Мультифрукт', price: 0, category: 'tea', badge: 'Чай • 0 грн', icon: 'fa-apple-whole' }
         ];
 
-        // Безкоштовні додатки для КАВИ (додано Молоко)
+        // Безкоштовні додатки для КАВИ (включно з Молоком)
         const COFFEE_ADDONS = ['Імбир', 'Цукор', 'Кориця', 'Мед', 'Молоко'];
 
         // Додатки тільки для ЧАЮ (3 грн за одну штуку)
@@ -1108,7 +1131,6 @@
             { name: 'Мед', price: 3 }
         ];
 
-        // Стан додатку
         let cart = [];
         let activeDrink = null;
         let modalQty = 1;
@@ -1193,7 +1215,6 @@
         window.filterCategory = function(category, btn) {
             const isTeaMode = category === 'tea';
 
-            // Оновлюємо вигляд вкладок
             document.querySelectorAll('.tab-btn').forEach(b => {
                 b.classList.remove(
                     'active',
@@ -1212,7 +1233,6 @@
                 }
             }
 
-            // Перемикаємо кольорову гаму сторінки та 3D-анімацію на фоні
             const highlightEl = document.getElementById('hero-highlight');
             const brandIcon = document.getElementById('brand-icon');
             const brandTitle = document.getElementById('brand-title');
@@ -1237,7 +1257,6 @@
                 heroBadgeText.textContent = 'Свіжозварена кава та ароматний чай за 2 хвилини';
             }
 
-            // Показуємо потрібні секції меню
             document.querySelectorAll('.menu-section').forEach(sec => {
                 const secCat = sec.dataset.category;
                 if (category === 'all') {
@@ -1245,7 +1264,6 @@
                 } else if (category === 'tea') {
                     sec.classList.toggle('hidden', secCat !== 'tea');
                 } else {
-                    // Для кавових вкладок показуємо відповідну категорію + блок безкоштовних додатків до кави
                     const show = secCat === category || secCat === 'coffee-addons';
                     sec.classList.toggle('hidden', !show);
                 }
@@ -1280,7 +1298,6 @@
             grid.innerHTML = '';
 
             if (isTea) {
-                // Додатки тільки для чаю (Цукор або Мед по 3 грн за штучку)
                 TEA_ADDONS.forEach(opt => {
                     const btn = document.createElement('button');
                     btn.type = 'button';
@@ -1301,7 +1318,6 @@
                     grid.appendChild(btn);
                 });
             } else {
-                // Безкоштовні додатки для кави (включно з Молоком)
                 COFFEE_ADDONS.forEach(opt => {
                     const btn = document.createElement('button');
                     btn.type = 'button';
@@ -1527,7 +1543,7 @@
                 console.error('Firebase save error:', err);
             }
 
-            // 2) Відправляємо Push у Telegram з інтерактивною кнопкою "✅ Замовлення видано"
+            // 2) Синхронізуємо бота та відправляємо Push у Telegram
             try {
                 const adminIds = await syncTelegramBot();
 
@@ -1612,11 +1628,11 @@ ${itemsText}
 
             const badgesBox = document.getElementById('delivery-status-badges');
             badgesBox.innerHTML = `
-                <span class="px-3 py-1 rounded-full ${firebaseSaved ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30' : 'bg-amber-500/15 text-amber-300 border-amber-400/30'} border">
-                    <i class="fa-solid fa-database mr-1"></i> ${firebaseSaved ? 'Записано в базу' : 'Локальний чек'}
+                <span class="px-3 py-1 rounded-full ${firebaseSaved ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30' : 'bg-rose-500/15 text-rose-300 border-rose-400/30'} border">
+                    <i class="fa-solid fa-database mr-1"></i> ${firebaseSaved ? 'Записано в базу' : 'Помилка правил Firebase'}
                 </span>
-                <span class="px-3 py-1 rounded-full ${telegramSent ? 'bg-sky-500/15 text-sky-300 border-sky-400/30' : 'bg-gold-500/15 text-gold-300 border-gold-400/30'} border">
-                    <i class="fa-brands fa-telegram mr-1"></i> ${telegramSent ? 'Передано баристі' : 'Прийнято в роботу'}
+                <span class="px-3 py-1 rounded-full ${telegramSent ? 'bg-sky-500/15 text-sky-300 border-sky-400/30' : 'bg-amber-500/15 text-amber-300 border-amber-400/30'} border">
+                    <i class="fa-brands fa-telegram mr-1"></i> ${telegramSent ? 'Пуш відправлено баристі' : 'Бот очікує /admin у ТГ'}
                 </span>
             `;
 
