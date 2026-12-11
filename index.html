@@ -1,0 +1,1650 @@
+<!DOCTYPE html>
+<html lang="uk" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>КАВИ МЕНЮ — Авторська Кава</title>
+    
+    <!-- Google Fonts: Cormorant Garamond & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- Three.js для ультра-реалістичної 3D анімації фону -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['"Cormorant Garamond"', 'serif'],
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    },
+                    colors: {
+                        gold: {
+                            300: '#FDE68A',
+                            400: '#F59E0B',
+                            500: '#D97706',
+                            600: '#B45309',
+                        },
+                        tea: {
+                            300: '#6EE7B7',
+                            400: '#10B981',
+                            500: '#059669',
+                            600: '#047857',
+                        },
+                        obsidian: {
+                            950: '#050302',
+                            900: '#0D0806',
+                            800: '#18100C',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        :root {
+            --bg-color: #050302;
+            --glass-bg-start: rgba(28, 18, 13, 0.72);
+            --glass-bg-end: rgba(12, 7, 5, 0.85);
+            --glass-heavy-start: rgba(22, 14, 10, 0.88);
+            --glass-heavy-end: rgba(8, 5, 3, 0.94);
+            --accent-rgb: 245, 158, 11;
+            --accent-secondary-rgb: 217, 119, 6;
+            --btn-grad: linear-gradient(135deg, #F59E0B 0%, #D97706 50%, #B45309 100%);
+            --btn-shadow: rgba(217, 119, 6, 0.55);
+            --btn-shadow-hover: rgba(245, 158, 11, 0.75);
+        }
+
+        body.tea-mode {
+            --bg-color: #020805;
+            --glass-bg-start: rgba(10, 28, 18, 0.74);
+            --glass-bg-end: rgba(4, 14, 9, 0.88);
+            --glass-heavy-start: rgba(8, 24, 16, 0.9);
+            --glass-heavy-end: rgba(3, 10, 7, 0.95);
+            --accent-rgb: 16, 185, 129;
+            --accent-secondary-rgb: 5, 150, 105;
+            --btn-grad: linear-gradient(135deg, #34D399 0%, #10B981 50%, #059669 100%);
+            --btn-shadow: rgba(16, 185, 129, 0.5);
+            --btn-shadow-hover: rgba(52, 211, 153, 0.75);
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: #F5EFEA;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            overflow-x: hidden;
+            margin: 0;
+            transition: background-color 0.7s ease;
+        }
+
+        /* Повноекранний 3D Canvas фон */
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Ефект матового скла рівня OS */
+        .vision-glass {
+            background: linear-gradient(145deg, var(--glass-bg-start) 0%, var(--glass-bg-end) 100%);
+            backdrop-filter: blur(24px) saturate(160%);
+            -webkit-backdrop-filter: blur(24px) saturate(160%);
+            border: 1px solid rgba(var(--accent-rgb), 0.24);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.85), inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+            transition: background 0.6s ease, border-color 0.6s ease;
+        }
+
+        .vision-glass-heavy {
+            background: linear-gradient(160deg, var(--glass-heavy-start) 0%, var(--glass-heavy-end) 100%);
+            backdrop-filter: blur(32px) saturate(180%);
+            -webkit-backdrop-filter: blur(32px) saturate(180%);
+            border: 1px solid rgba(var(--accent-rgb), 0.38);
+            box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.95), 0 0 40px rgba(var(--accent-secondary-rgb), 0.14);
+            transition: background 0.6s ease, border-color 0.6s ease, box-shadow 0.6s ease;
+        }
+
+        /* 3D Картка меню з підсвіткою за курсором */
+        .drink-card {
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.3s ease, box-shadow 0.3s ease;
+            overflow: hidden;
+        }
+
+        .drink-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(350px circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(var(--accent-rgb), 0.2), transparent 60%);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+        }
+
+        .drink-card:hover::before {
+            opacity: 1;
+        }
+
+        .drink-card:hover {
+            border-color: rgba(var(--accent-rgb), 0.68);
+            box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.9), 0 0 25px rgba(var(--accent-rgb), 0.2);
+        }
+
+        /* Ексклюзивна VIP картка з біжучим золотим бліком */
+        .vip-card {
+            background: linear-gradient(135deg, rgba(45, 28, 12, 0.85) 0%, rgba(16, 10, 6, 0.92) 50%, rgba(45, 28, 12, 0.85) 100%);
+            border: 1px solid rgba(251, 191, 36, 0.55);
+            box-shadow: 0 0 50px rgba(245, 158, 11, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .vip-card::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -60%;
+            width: 40%;
+            height: 200%;
+            background: linear-gradient(to right, transparent, rgba(253, 230, 138, 0.22), transparent);
+            transform: rotate(25deg);
+            animation: vipShimmer 5s infinite ease-in-out;
+            pointer-events: none;
+        }
+
+        @keyframes vipShimmer {
+            0%, 100% { left: -60%; }
+            50% { left: 130%; }
+        }
+
+        /* Кнопка з ефектом рідкого золота / смарагду */
+        .btn-gold {
+            background: var(--btn-grad);
+            box-shadow: 0 10px 25px -5px var(--btn-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+            transition: all 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        .btn-gold:hover:not(:disabled) {
+            transform: translateY(-2px) scale(1.01);
+            box-shadow: 0 15px 30px -5px var(--btn-shadow-hover), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+        }
+
+        .btn-gold:active:not(:disabled) {
+            transform: scale(0.97);
+        }
+
+        /* Динамічні акценти теми */
+        .theme-accent-text {
+            color: rgb(var(--accent-rgb));
+            transition: color 0.5s ease;
+        }
+
+        /* Анімація пари над чашкою */
+        @keyframes floatSteam {
+            0% { transform: translateY(0) scale(1); opacity: 0; }
+            50% { opacity: 0.7; }
+            100% { transform: translateY(-18px) scale(1.3); opacity: 0; }
+        }
+        .steam-line {
+            animation: floatSteam 2.4s infinite ease-in-out;
+        }
+        .steam-line:nth-child(2) { animation-delay: 0.8s; }
+        .steam-line:nth-child(3) { animation-delay: 1.6s; }
+
+        /* Тряска при незаповненому імені */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+        .shake-error {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        /* Кастомний скролбар */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-color); }
+        ::-webkit-scrollbar-thumb { background: rgba(var(--accent-rgb), 0.35); border-radius: 99px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(var(--accent-rgb), 0.65); }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-gold-500 selection:text-black">
+
+    <!-- 3D WebGL Живий Фон (кавові зерна або зелені чайні листочки в 3D) -->
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- Верхній бар навігації -->
+    <header class="relative z-20 pt-5 px-4 sm:px-8 max-w-7xl mx-auto w-full flex items-center justify-between">
+        <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl vision-glass flex items-center justify-center shadow-lg relative">
+                <i id="brand-icon" class="fa-solid fa-mug-hot theme-accent-text text-lg"></i>
+                <span class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+                <span class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+            </div>
+            <div>
+                <span id="brand-subtitle" class="text-[10px] uppercase tracking-[0.28em] theme-accent-text font-bold block">Barista Interactive</span>
+                <span id="brand-title" class="font-serif text-xl sm:text-2xl font-bold tracking-wide text-white">КАВИ МЕНЮ</span>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+            <div id="firebase-badge" class="flex items-center gap-2 px-3.5 py-2 rounded-full vision-glass text-xs text-stone-300">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span>Онлайн-замовлення</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Секція -->
+    <section class="relative z-10 pt-8 pb-6 px-4 sm:px-8 max-w-7xl mx-auto w-full text-center">
+        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full vision-glass theme-accent-text text-xs font-semibold tracking-wider uppercase mb-4">
+            <i id="hero-badge-icon" class="fa-solid fa-sparkles"></i>
+            <span id="hero-badge-text">Свіжозварена кава та ароматний чай за 2 хвилини</span>
+        </div>
+        <h1 class="font-serif text-4xl sm:text-6xl lg:text-7xl font-bold text-white tracking-tight leading-none mb-3 drop-shadow-[0_10px_30px_rgba(0,0,0,0.9)]">
+            Обери свій <span id="hero-highlight" class="text-transparent bg-clip-text bg-gradient-to-r from-gold-300 via-gold-400 to-amber-600 italic transition-all duration-500">ідеальний</span> смак
+        </h1>
+        <p class="text-stone-400 text-sm sm:text-base max-w-xl mx-auto">
+            Натискай на напій, додавай улюблені додатки та оформлюй чек в один дотик — бариста миттєво отримає сповіщення.
+        </p>
+
+        <!-- Фільтри категорій -->
+        <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3 mt-7">
+            <button onclick="filterCategory('all', this)" class="tab-btn active px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition-all cursor-pointer vision-glass border-gold-400 bg-gold-500/20 text-gold-300">
+                Усе меню
+            </button>
+            <button onclick="filterCategory('classic', this)" class="tab-btn px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold transition-all cursor-pointer vision-glass text-stone-300 hover:text-white">
+                <i class="fa-solid fa-mug-saucer mr-1.5 text-gold-400"></i>Класика
+            </button>
+            <button onclick="filterCategory('spiced', this)" class="tab-btn px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold transition-all cursor-pointer vision-glass text-stone-300 hover:text-white">
+                <i class="fa-solid fa-fire-flame-curved mr-1.5 text-amber-500"></i>Пряна кава
+            </button>
+            <button onclick="filterCategory('exclusive', this)" class="tab-btn px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold transition-all cursor-pointer vision-glass text-stone-300 hover:text-white">
+                <i class="fa-solid fa-crown mr-1.5 text-gold-300"></i>Ekclusive
+            </button>
+            <button onclick="filterCategory('tea', this)" class="tab-btn px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold transition-all cursor-pointer vision-glass text-stone-300 hover:text-white">
+                <i class="fa-solid fa-leaf mr-1.5 text-emerald-400"></i>Чаї
+            </button>
+        </div>
+    </section>
+
+    <!-- Основна сітка: Меню зліва + Миттєвий Чек справа -->
+    <main class="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-8 pb-24 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        
+        <!-- Ліва колонка: Категорії та Напої -->
+        <div class="lg:col-span-7 xl:col-span-8 space-y-10">
+            
+            <!-- Секція 1: Класика -->
+            <div class="menu-section" data-category="classic">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="font-serif text-2xl sm:text-3xl font-bold text-white flex items-center gap-3">
+                        <span class="w-8 h-8 rounded-xl bg-gold-500/15 border border-gold-400/30 flex items-center justify-center text-gold-400 text-sm">
+                            <i class="fa-solid fa-mug-hot"></i>
+                        </span>
+                        Класична кава
+                    </h2>
+                    <span class="text-xs text-stone-400 uppercase tracking-widest">5 позицій</span>
+                </div>
+                <div id="grid-classic" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+            </div>
+
+            <!-- Секція 2: Пряні напої -->
+            <div class="menu-section" data-category="spiced">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="font-serif text-2xl sm:text-3xl font-bold text-white flex items-center gap-3">
+                        <span class="w-8 h-8 rounded-xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-amber-400 text-sm">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        </span>
+                        Пряна та особлива
+                    </h2>
+                    <span class="text-xs text-stone-400 uppercase tracking-widest">5 позицій</span>
+                </div>
+                <div id="grid-spiced" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+            </div>
+
+            <!-- Секція 3: Безкоштовні додатки до кави (включно з Молоком) -->
+            <div class="menu-section vision-glass rounded-3xl p-5 sm:p-6" data-category="coffee-addons">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <div class="flex items-center gap-2.5">
+                        <i class="fa-solid fa-jar text-gold-400 text-lg"></i>
+                        <h3 class="font-serif text-xl sm:text-2xl font-bold text-white">Сиропи, молоко та спеції до кави</h3>
+                    </div>
+                    <span class="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-bold uppercase tracking-wider">
+                        Усі додатки до кави — 0 грн
+                    </span>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                    <div class="rounded-2xl bg-black/40 border border-white/5 p-3.5 flex items-center gap-2.5">
+                        <span class="text-xl">🫚</span>
+                        <div>
+                            <div class="text-sm font-bold text-white">Імбир</div>
+                            <div class="text-[11px] text-emerald-400 font-semibold">0 грн</div>
+                        </div>
+                    </div>
+                    <div class="rounded-2xl bg-black/40 border border-white/5 p-3.5 flex items-center gap-2.5">
+                        <span class="text-xl">🧊</span>
+                        <div>
+                            <div class="text-sm font-bold text-white">Цукор</div>
+                            <div class="text-[11px] text-emerald-400 font-semibold">0 грн</div>
+                        </div>
+                    </div>
+                    <div class="rounded-2xl bg-black/40 border border-white/5 p-3.5 flex items-center gap-2.5">
+                        <span class="text-xl">🪵</span>
+                        <div>
+                            <div class="text-sm font-bold text-white">Кориця</div>
+                            <div class="text-[11px] text-emerald-400 font-semibold">0 грн</div>
+                        </div>
+                    </div>
+                    <div class="rounded-2xl bg-black/40 border border-white/5 p-3.5 flex items-center gap-2.5">
+                        <span class="text-xl">🍯</span>
+                        <div>
+                            <div class="text-sm font-bold text-white">Мед</div>
+                            <div class="text-[11px] text-emerald-400 font-semibold">0 грн</div>
+                        </div>
+                    </div>
+                    <div class="rounded-2xl bg-black/40 border border-white/5 p-3.5 flex items-center gap-2.5 col-span-2 sm:col-span-1">
+                        <span class="text-xl">🥛</span>
+                        <div>
+                            <div class="text-sm font-bold text-white">Молоко</div>
+                            <div class="text-[11px] text-emerald-400 font-semibold">0 грн</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Секція 4: Ekclusive кава -->
+            <div class="menu-section" data-category="exclusive">
+                <div class="vip-card rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 cursor-pointer group" onclick="openCustomizer('ekclusive')">
+                    <div class="space-y-2">
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gold-400/20 border border-gold-300/40 text-gold-300 text-xs font-extrabold uppercase tracking-widest">
+                            <i class="fa-solid fa-crown"></i> VIP Рецепт
+                        </div>
+                        <h3 class="font-serif text-3xl sm:text-4xl font-bold text-white group-hover:text-gold-300 transition-colors">
+                            Ekclusive кава
+                        </h3>
+                        <p class="text-stone-300 text-xs sm:text-sm italic">
+                            * Віденська і ексклюзивна кава дорожча через особливий рецепт.
+                        </p>
+                    </div>
+                    <div class="flex sm:flex-col items-center sm:items-end justify-between w-full sm:w-auto gap-4 pt-4 sm:pt-0 border-t sm:border-t-0 border-gold-400/20">
+                        <div class="text-3xl sm:text-4xl font-extrabold text-gold-300">10 <span class="text-base font-normal text-stone-300">грн</span></div>
+                        <button type="button" class="btn-gold text-black font-extrabold text-xs sm:text-sm px-5 py-3 rounded-2xl flex items-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-plus"></i> Обрати
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Секція 5: Чаї (Безкоштовні чаї + платні додатки по 3 грн) -->
+            <div class="menu-section space-y-5" data-category="tea">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="font-serif text-2xl sm:text-3xl font-bold text-white flex items-center gap-3">
+                        <span class="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-400 text-sm">
+                            <i class="fa-solid fa-leaf"></i>
+                        </span>
+                        Колекція чаїв
+                    </h2>
+                    <span class="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-xs font-bold uppercase tracking-wider">
+                        Усі чаї — 0 грн
+                    </span>
+                </div>
+
+                <div id="grid-tea" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+
+                <!-- Блок додатків спеціально для чаю (по 3 грн/шт) -->
+                <div class="vision-glass rounded-3xl p-5 sm:p-6 border-emerald-500/30">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <div class="flex items-center gap-2.5">
+                            <i class="fa-solid fa-spoon text-emerald-400 text-lg"></i>
+                            <h3 class="font-serif text-xl sm:text-2xl font-bold text-white">Додатки до чаю</h3>
+                        </div>
+                        <span class="px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-300 text-xs font-bold uppercase tracking-wider">
+                            3 грн за 1 штуку
+                        </span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="rounded-2xl bg-black/40 border border-emerald-500/20 p-3.5 flex items-center gap-3">
+                            <span class="text-xl">🧊</span>
+                            <div>
+                                <div class="text-sm font-bold text-white">Цукор (до чаю)</div>
+                                <div class="text-[11px] text-amber-300 font-bold">+3 грн / шт</div>
+                            </div>
+                        </div>
+                        <div class="rounded-2xl bg-black/40 border border-emerald-500/20 p-3.5 flex items-center gap-3">
+                            <span class="text-xl">🍯</span>
+                            <div>
+                                <div class="text-sm font-bold text-white">Мед (до чаю)</div>
+                                <div class="text-[11px] text-amber-300 font-bold">+3 грн / шт</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Права колонка: Миттєвий Чек (Sticky на десктопі) -->
+        <aside id="checkout-panel" class="lg:col-span-5 xl:col-span-4 lg:sticky lg:top-6">
+            <div class="vision-glass-heavy rounded-3xl p-5 sm:p-6">
+                <!-- Заголовок чеку -->
+                <div class="flex items-center justify-between pb-4 border-b border-white/10">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-2xl bg-white/5 border border-white/15 flex items-center justify-center theme-accent-text">
+                            <i class="fa-solid fa-receipt"></i>
+                        </div>
+                        <div>
+                            <h2 class="font-serif text-2xl font-bold text-white leading-none">Ваш чек</h2>
+                            <span class="text-[11px] text-stone-400">Миттєве замовлення баристі</span>
+                        </div>
+                    </div>
+                    <button id="clear-cart-btn" onclick="clearCart()" class="hidden text-xs text-rose-400 hover:text-rose-300 font-semibold px-2.5 py-1.5 rounded-xl bg-rose-500/10 transition-colors cursor-pointer">
+                        Очистити
+                    </button>
+                </div>
+
+                <!-- Список обраних напоїв -->
+                <div id="cart-items-container" class="py-5 space-y-3 max-h-[320px] overflow-y-auto pr-1">
+                    <!-- Порожній стан -->
+                    <div id="empty-cart-state" class="text-center py-8 px-4">
+                        <div class="w-16 h-16 rounded-full bg-white/5 border border-white/10 mx-auto flex items-center justify-center text-stone-500 text-2xl mb-3">
+                            <i class="fa-solid fa-mug-hot"></i>
+                        </div>
+                        <p class="text-stone-300 font-semibold text-sm">Чек поки порожній</p>
+                        <p class="text-stone-500 text-xs mt-1">Натисніть на будь-яку каву або чай зліва, щоб додати сюди</p>
+                    </div>
+                </div>
+
+                <!-- Форма даних клієнта та кнопка миттєвого оформлення -->
+                <div id="checkout-form-section" class="hidden pt-4 border-t border-white/10 space-y-4">
+                    
+                    <!-- Обов'язкове Ім'я -->
+                    <div>
+                        <label for="customer-name" class="block text-xs font-bold uppercase tracking-wider theme-accent-text mb-1.5">
+                            Ваше ім'я <span class="text-rose-400">*</span>
+                        </label>
+                        <div class="relative">
+                            <i class="fa-solid fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400 text-xs"></i>
+                            <input 
+                                type="text" 
+                                id="customer-name" 
+                                oninput="clearNameError()"
+                                placeholder="Наприклад: Олександр" 
+                                class="w-full bg-black/60 border border-white/15 focus:border-white/40 rounded-2xl pl-9 pr-4 py-3 text-sm text-white placeholder-stone-500 outline-none transition-all"
+                            >
+                        </div>
+                        <p id="name-error-msg" class="hidden text-rose-400 text-xs font-semibold mt-1.5 flex items-center gap-1.5">
+                            <i class="fa-solid fa-circle-exclamation"></i> Введіть ім'я, щоб ми знали кому нести!
+                        </p>
+                    </div>
+
+                    <!-- Побажання до замовлення -->
+                    <div>
+                        <label for="customer-wishes" class="block text-xs font-bold uppercase tracking-wider text-stone-400 mb-1.5">
+                            Побажання до замовлення
+                        </label>
+                        <div class="relative">
+                            <i class="fa-solid fa-comment-dots absolute left-3.5 top-3.5 text-stone-400 text-xs"></i>
+                            <textarea 
+                                id="customer-wishes" 
+                                rows="2" 
+                                placeholder="Без пінки, гарячіше, подвійна кориця..." 
+                                class="w-full bg-black/60 border border-white/10 focus:border-white/35 rounded-2xl pl-9 pr-4 py-2.5 text-sm text-white placeholder-stone-500 outline-none transition-all resize-none"
+                            ></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Підсумок -->
+                    <div class="rounded-2xl bg-black/50 border border-white/10 p-4 flex items-center justify-between">
+                        <div>
+                            <span class="text-xs text-stone-400 block">До сплати</span>
+                            <span id="cart-total-count" class="text-[11px] theme-accent-text font-semibold">0 напоїв</span>
+                        </div>
+                        <div class="text-3xl font-extrabold text-white">
+                            <span id="cart-total-price">0</span> <span class="text-base font-normal theme-accent-text">грн</span>
+                        </div>
+                    </div>
+
+                    <!-- ОДНА ГОЛОВНА КНОПКА ОФОРМЛЕННЯ -->
+                    <button id="submit-order-btn" onclick="placeOrder()" class="w-full btn-gold text-black font-extrabold text-base py-4 rounded-2xl flex items-center justify-center gap-2.5 cursor-pointer">
+                        <i class="fa-solid fa-bolt"></i>
+                        <span>Оформити замовлення</span>
+                    </button>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <!-- Мобільна плаваюча кнопка переходу до чеку -->
+    <div id="mobile-cart-bar" class="fixed bottom-4 left-4 right-4 z-30 lg:hidden hidden">
+        <button onclick="scrollToCheckout()" class="w-full btn-gold text-black font-extrabold py-3.5 px-5 rounded-2xl shadow-2xl flex items-center justify-between cursor-pointer">
+            <div class="flex items-center gap-2.5">
+                <span id="mobile-badge-count" class="w-7 h-7 rounded-xl bg-black/20 flex items-center justify-center text-xs font-black">1</span>
+                <span>Перейти до чеку</span>
+            </div>
+            <span id="mobile-badge-price" class="text-base font-black">5 грн</span>
+        </button>
+    </div>
+
+    <!-- Модальне вікно вибору додатків до кави або чаю -->
+    <div id="customizer-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+        <div class="vision-glass-heavy rounded-3xl max-w-md w-full p-6 sm:p-7 relative animate-[fadeIn_0.2s_ease-out]">
+            <button onclick="closeCustomizer()" class="w-9 h-9 rounded-full bg-white/5 hover:bg-white/15 text-stone-300 flex items-center justify-center absolute top-5 right-5 transition-colors cursor-pointer">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <span id="cust-badge" class="inline-block px-3 py-1 rounded-full bg-white/10 border border-white/15 theme-accent-text text-[11px] font-bold uppercase tracking-wider mb-2">
+                Класика
+            </span>
+            <h3 id="cust-title" class="font-serif text-3xl font-bold text-white mb-5">Лате</h3>
+
+            <!-- Вибір додатків (безкоштовні для кави / по 3 грн для чаю) -->
+            <div class="mb-6">
+                <div class="flex items-center justify-between mb-2.5">
+                    <span class="text-xs font-bold uppercase tracking-wider text-stone-300">Оберіть додатки</span>
+                    <span id="cust-addons-hint" class="text-xs text-emerald-400 font-bold">Усе по 0 грн</span>
+                </div>
+                <div id="cust-addons-grid" class="grid grid-cols-2 gap-2.5"></div>
+            </div>
+
+            <!-- Кількість та додавання -->
+            <div class="flex items-center gap-3">
+                <div class="flex items-center justify-between bg-black/60 border border-white/10 rounded-2xl px-3 py-2.5 w-32">
+                    <button onclick="changeModalQty(-1)" class="w-7 h-7 rounded-xl bg-white/5 hover:bg-white/15 text-white flex items-center justify-center cursor-pointer">
+                        <i class="fa-solid fa-minus text-xs"></i>
+                    </button>
+                    <span id="cust-qty" class="font-extrabold text-white text-base">1</span>
+                    <button onclick="changeModalQty(1)" class="w-7 h-7 rounded-xl bg-white/5 hover:bg-white/15 text-white flex items-center justify-center cursor-pointer">
+                        <i class="fa-solid fa-plus text-xs"></i>
+                    </button>
+                </div>
+
+                <button onclick="confirmAddToCart()" class="flex-1 btn-gold text-black font-extrabold py-3.5 px-5 rounded-2xl flex items-center justify-between cursor-pointer">
+                    <span>У чек</span>
+                    <span id="cust-price-btn" class="font-black">5 грн</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальне вікно миттєвого підтвердження замовлення ("Готуємо!") -->
+    <div id="success-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/85 backdrop-blur-xl">
+        <div class="vision-glass-heavy rounded-3xl max-w-md w-full p-7 sm:p-8 text-center relative">
+            
+            <!-- Анімована чашка з парою -->
+            <div class="w-24 h-24 rounded-full bg-white/5 border border-white/15 mx-auto flex flex-col items-center justify-center mb-5 relative">
+                <div class="flex gap-1.5 mb-1">
+                    <span class="w-1 h-3 bg-emerald-300 rounded-full steam-line"></span>
+                    <span class="w-1 h-4 bg-gold-300 rounded-full steam-line"></span>
+                    <span class="w-1 h-3 bg-emerald-300 rounded-full steam-line"></span>
+                </div>
+                <i class="fa-solid fa-mug-hot theme-accent-text text-3xl"></i>
+            </div>
+
+            <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold uppercase tracking-wider mb-3">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                <span>Вже готуємо!</span>
+            </div>
+
+            <h3 class="font-serif text-3xl sm:text-4xl font-bold text-white mb-1">
+                Замовлення <span id="order-number-display" class="theme-accent-text">#104</span>
+            </h3>
+            <p class="text-stone-300 text-sm mb-5">
+                Дякуємо, <strong id="order-customer-display" class="text-white">Гість</strong>! Бариста вже отримав ваш чек.
+            </p>
+
+            <!-- Деталі чеку -->
+            <div id="order-summary-box" class="bg-black/60 border border-white/10 rounded-2xl p-4 text-left text-xs space-y-2 mb-5 max-h-40 overflow-y-auto"></div>
+
+            <!-- Статус відправки у Firebase і Telegram -->
+            <div id="delivery-status-badges" class="flex flex-wrap items-center justify-center gap-2 mb-6 text-[11px]"></div>
+
+            <button onclick="closeSuccessModal()" class="w-full btn-gold text-black font-extrabold py-3.5 rounded-2xl cursor-pointer">
+                Чудово, чекаю на напій!
+            </button>
+        </div>
+    </div>
+
+    <!-- Спливаюче повідомлення (Toast) -->
+    <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 hidden items-center gap-2.5 px-5 py-3 rounded-2xl vision-glass-heavy text-white text-xs font-bold shadow-2xl">
+        <i class="fa-solid fa-circle-check text-emerald-400 text-sm"></i>
+        <span id="toast-text">Повідомлення</span>
+    </div>
+
+    <!-- Футер -->
+    <footer class="relative z-10 border-t border-white/5 py-6 px-4 text-center text-xs text-stone-500">
+        <p>КАВИ & ЧАЮ МЕНЮ • Свіже приготування • Усі замовлення синхронізуються в реальному часі</p>
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- SCRIPT 1: 3D WEBGL ФОН (КАВОВІ ЗЕРНА <-> ЗЕЛЕНІ ЧАЙНІ ЛИСТОЧКИ)        -->
+    <!-- ===================================================================== -->
+    <script>
+        (function init3DBackground() {
+            const canvas = document.getElementById('bg-canvas');
+            const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.setSize(window.innerWidth, window.innerHeight);
+
+            const scene = new THREE.Scene();
+            const fog = new THREE.FogExp2(0x050302, 0.032);
+            scene.fog = fog;
+
+            const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
+            camera.position.z = 18;
+
+            // Освітлення, яке плавно змінює колір між Кавою (золото) та Чаєм (смарагд)
+            const ambientLight = new THREE.AmbientLight(0x3a2010, 1.45);
+            scene.add(ambientLight);
+
+            const mainLight1 = new THREE.PointLight(0xf59e0b, 3.2, 48);
+            mainLight1.position.set(10, 10, 12);
+            scene.add(mainLight1);
+
+            const mainLight2 = new THREE.PointLight(0xd97706, 2.5, 48);
+            mainLight2.position.set(-12, -8, 10);
+            scene.add(mainLight2);
+
+            const rimLight = new THREE.DirectionalLight(0xfde68a, 1.25);
+            rimLight.position.set(0, 15, -10);
+            scene.add(rimLight);
+
+            // 1. Геометрія об'ємного кавового зерна
+            function createCoffeeBeanGeometry() {
+                const geo = new THREE.SphereGeometry(0.55, 24, 24);
+                geo.scale(0.72, 1.15, 0.52);
+                const pos = geo.attributes.position;
+                for (let i = 0; i < pos.count; i++) {
+                    let x = pos.getX(i);
+                    let y = pos.getY(i);
+                    let z = pos.getZ(i);
+                    if (z > 0) {
+                        z *= 0.45;
+                        const wave = Math.sin(y * 2.5) * 0.06;
+                        const distFromGroove = Math.abs(x - wave);
+                        if (distFromGroove < 0.12) {
+                            z -= (0.12 - distFromGroove) * 0.95;
+                        }
+                    }
+                    pos.setXYZ(i, x, y, z);
+                }
+                geo.computeVertexNormals();
+                return geo;
+            }
+
+            // 2. Геометрія 3D чайного листочка з вигином
+            function createTeaLeafGeometry() {
+                const shape = new THREE.Shape();
+                shape.moveTo(0, -0.95);
+                shape.bezierCurveTo(0.62, -0.45, 0.62, 0.45, 0, 0.95);
+                shape.bezierCurveTo(-0.62, 0.45, -0.62, -0.45, 0, -0.95);
+
+                const geo = new THREE.ExtrudeGeometry(shape, {
+                    depth: 0.04,
+                    bevelEnabled: true,
+                    bevelThickness: 0.02,
+                    bevelSize: 0.03,
+                    bevelSegments: 2,
+                    curveSegments: 16
+                });
+
+                // Надаємо листочку природного 3D-вигину
+                const pos = geo.attributes.position;
+                for (let i = 0; i < pos.count; i++) {
+                    const x = pos.getX(i);
+                    const y = pos.getY(i);
+                    let z = pos.getZ(i);
+                    z += Math.sin(y * 2.2) * 0.18 + Math.abs(x) * 0.22;
+                    pos.setZ(i, z);
+                }
+                geo.computeVertexNormals();
+                return geo;
+            }
+
+            const beanGeo = createCoffeeBeanGeometry();
+            const beanMatDark = new THREE.MeshStandardMaterial({ color: 0x2b150a, roughness: 0.35, metalness: 0.15 });
+            const beanMatGold = new THREE.MeshStandardMaterial({ color: 0x5c2d12, roughness: 0.25, metalness: 0.35 });
+
+            const leafGeo = createTeaLeafGeometry();
+            const leafMatEmerald = new THREE.MeshStandardMaterial({ color: 0x059669, roughness: 0.32, metalness: 0.2 });
+            const leafMatLime = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.28, metalness: 0.28 });
+
+            const itemCount = window.innerWidth < 768 ? 26 : 48;
+
+            // Група кавових зерен
+            const coffeeGroup = new THREE.Group();
+            const coffeeObjects = [];
+            scene.add(coffeeGroup);
+
+            // Група чайних листочків
+            const teaGroup = new THREE.Group();
+            const teaObjects = [];
+            teaGroup.visible = false;
+            scene.add(teaGroup);
+
+            for (let i = 0; i < itemCount; i++) {
+                const px = (Math.random() - 0.5) * 34;
+                const py = (Math.random() - 0.5) * 24;
+                const pz = (Math.random() - 0.5) * 18 - 2;
+                const rx = Math.random() * Math.PI * 2;
+                const ry = Math.random() * Math.PI * 2;
+                const rz = Math.random() * Math.PI * 2;
+                const scale = 0.65 + Math.random() * 0.85;
+                const meta = {
+                    rotSpeedX: (Math.random() - 0.5) * 0.013,
+                    rotSpeedY: (Math.random() - 0.5) * 0.016,
+                    floatSpeed: 0.4 + Math.random() * 0.8,
+                    floatOffset: Math.random() * Math.PI * 2,
+                    baseY: py
+                };
+
+                // Кавове зерно
+                const beanMesh = new THREE.Mesh(beanGeo, i % 3 === 0 ? beanMatGold : beanMatDark);
+                beanMesh.position.set(px, py, pz);
+                beanMesh.rotation.set(rx, ry, rz);
+                beanMesh.scale.set(scale, scale, scale);
+                coffeeGroup.add(beanMesh);
+                coffeeObjects.push({ mesh: beanMesh, ...meta });
+
+                // Чайний листочок
+                const leafMesh = new THREE.Mesh(leafGeo, i % 3 === 0 ? leafMatLime : leafMatEmerald);
+                leafMesh.position.set(px, py, pz);
+                leafMesh.rotation.set(rx, ry, rz);
+                leafMesh.scale.set(scale * 1.15, scale * 1.15, scale * 1.15);
+                teaGroup.add(leafMesh);
+                teaObjects.push({ mesh: leafMesh, ...meta });
+            }
+
+            // Золотий / Смарагдовий пил у повітрі
+            const particleCount = window.innerWidth < 768 ? 220 : 480;
+            const particlesGeo = new THREE.BufferGeometry();
+            const positions = new Float32Array(particleCount * 3);
+            const speeds = new Float32Array(particleCount);
+
+            for (let i = 0; i < particleCount; i++) {
+                positions[i * 3] = (Math.random() - 0.5) * 42;
+                positions[i * 3 + 1] = (Math.random() - 0.5) * 30;
+                positions[i * 3 + 2] = (Math.random() - 0.5) * 24;
+                speeds[i] = 0.008 + Math.random() * 0.022;
+            }
+            particlesGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+
+            const particlesMat = new THREE.PointsMaterial({
+                color: 0xfbbf24,
+                size: 0.14,
+                transparent: true,
+                opacity: 0.78,
+                blending: THREE.AdditiveBlending
+            });
+            const dustPoints = new THREE.Points(particlesGeo, particlesMat);
+            scene.add(dustPoints);
+
+            // Цільові кольори для плавного переходу між режимами "Кава" і "Чай"
+            const themeTargets = {
+                isTea: false,
+                fogColor: new THREE.Color(0x050302),
+                ambientColor: new THREE.Color(0x3a2010),
+                light1Color: new THREE.Color(0xf59e0b),
+                light2Color: new THREE.Color(0xd97706),
+                rimColor: new THREE.Color(0xfde68a),
+                dustColor: new THREE.Color(0xfbbf24)
+            };
+
+            // Глобальний перемикач 3D-теми
+            window.set3DTheme = function(mode) {
+                const isTea = mode === 'tea';
+                themeTargets.isTea = isTea;
+                coffeeGroup.visible = !isTea;
+                teaGroup.visible = isTea;
+
+                if (isTea) {
+                    themeTargets.fogColor.setHex(0x020805);
+                    themeTargets.ambientColor.setHex(0x0d3322);
+                    themeTargets.light1Color.setHex(0x10b981);
+                    themeTargets.light2Color.setHex(0x059669);
+                    themeTargets.rimColor.setHex(0x6ee7b7);
+                    themeTargets.dustColor.setHex(0x34d399);
+                } else {
+                    themeTargets.fogColor.setHex(0x050302);
+                    themeTargets.ambientColor.setHex(0x3a2010);
+                    themeTargets.light1Color.setHex(0xf59e0b);
+                    themeTargets.light2Color.setHex(0xd97706);
+                    themeTargets.rimColor.setHex(0xfde68a);
+                    themeTargets.dustColor.setHex(0xfbbf24);
+                }
+            };
+
+            // Інтерактивний паралакс
+            let targetMouseX = 0;
+            let targetMouseY = 0;
+            window.addEventListener('mousemove', (e) => {
+                targetMouseX = (e.clientX / window.innerWidth - 0.5) * 2.5;
+                targetMouseY = -(e.clientY / window.innerHeight - 0.5) * 2.5;
+            });
+            window.addEventListener('touchmove', (e) => {
+                if (e.touches.length > 0) {
+                    targetMouseX = (e.touches[0].clientX / window.innerWidth - 0.5) * 2.5;
+                    targetMouseY = -(e.touches[0].clientY / window.innerHeight - 0.5) * 2.5;
+                }
+            }, { passive: true });
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+
+            // Головний цикл анімації
+            const clock = new THREE.Clock();
+            function animate() {
+                requestAnimationFrame(animate);
+                const elapsed = clock.getElapsedTime();
+
+                // Плавна інтерполяція кольорів освітлення та туману
+                fog.color.lerp(themeTargets.fogColor, 0.06);
+                ambientLight.color.lerp(themeTargets.ambientColor, 0.06);
+                mainLight1.color.lerp(themeTargets.light1Color, 0.06);
+                mainLight2.color.lerp(themeTargets.light2Color, 0.06);
+                rimLight.color.lerp(themeTargets.rimColor, 0.06);
+                particlesMat.color.lerp(themeTargets.dustColor, 0.06);
+
+                camera.position.x += (targetMouseX - camera.position.x) * 0.04;
+                camera.position.y += (targetMouseY - camera.position.y) * 0.04;
+                camera.lookAt(0, 0, 0);
+
+                const activeList = themeTargets.isTea ? teaObjects : coffeeObjects;
+                for (let i = 0; i < activeList.length; i++) {
+                    const obj = activeList[i];
+                    obj.mesh.rotation.x += obj.rotSpeedX;
+                    obj.mesh.rotation.y += obj.rotSpeedY;
+                    obj.mesh.position.y = obj.baseY + Math.sin(elapsed * obj.floatSpeed + obj.floatOffset) * 0.65;
+                }
+
+                const posAttr = dustPoints.geometry.attributes.position;
+                for (let i = 0; i < particleCount; i++) {
+                    let y = posAttr.getY(i) + speeds[i];
+                    if (y > 15) y = -15;
+                    posAttr.setY(i, y);
+                }
+                posAttr.needsUpdate = true;
+                dustPoints.rotation.y = elapsed * 0.03;
+
+                renderer.render(scene, camera);
+            }
+
+            window.addEventListener('load', animate);
+            if (document.readyState === 'complete') animate();
+        })();
+    </script>
+
+    <!-- ===================================================================== -->
+    <!-- SCRIPT 2: FIREBASE REALTIME DATABASE + TELEGRAM PUSH + ЛОГІКА МЕНЮ    -->
+    <!-- ===================================================================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getDatabase, ref, set, get, remove } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+
+        // ВАШІ ДАНІ FIREBASE (kava-8218b)
+        const firebaseConfig = {
+            apiKey: "AIzaSyCDRTllwGOm26zfiqkNuIj2o0o8EoV2glc",
+            authDomain: "kava-8218b.firebaseapp.com",
+            databaseURL: "https://kava-8218b-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "kava-8218b",
+            storageBucket: "kava-8218b.firebasestorage.app",
+            messagingSenderId: "937783515005",
+            appId: "1:937783515005:web:970964a0967d788bf89e14",
+            measurementId: "G-P07RETSQHV"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const rtdb = getDatabase(app);
+
+        // ВШИТИЙ ТОКЕН ВАШОГО БОТА @KavaLvivzamovleniy1849_bot ТА ПАРОЛЬ БАРИСТИ
+        const BOT_TOKEN = "9138493267:AAFkrc1GC4jD8xO_hDe9LH0H9DymKOTQm3s";
+        const ADMIN_COMMAND = "/admin 183849";
+
+        // ==========================================
+        // СИНХРОНІЗАЦІЯ TELEGRAM БОТА:
+        // 1) Обробка /start (без підказки пароля у чаті!)
+        // 2) Обробка /admin 183849 + миттєве видалення повідомлення з паролем із чату
+        // 3) Обробка натискання кнопки "✅ Замовлення видано" -> видалення чеку з Firebase
+        // ==========================================
+        async function syncTelegramBot() {
+            const adminChatIds = new Set();
+
+            // Завантажуємо авторизованих адміністраторів із Firebase
+            try {
+                const adminsSnap = await get(ref(rtdb, 'telegram_admins'));
+                if (adminsSnap.exists()) {
+                    const data = adminsSnap.val();
+                    Object.keys(data).forEach(id => {
+                        if (data[id] === true) adminChatIds.add(String(id));
+                    });
+                }
+            } catch (e) {
+                console.warn('Не вдалося зчитати telegram_admins з Firebase:', e);
+            }
+
+            // Перевіряємо нові події в Telegram Bot API (повідомлення та натискання кнопок)
+            try {
+                let lastOffset = 0;
+                try {
+                    const offsetSnap = await get(ref(rtdb, 'telegram_meta/last_update_id'));
+                    if (offsetSnap.exists()) lastOffset = Number(offsetSnap.val()) + 1;
+                } catch (_) {}
+
+                const updatesResp = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getUpdates?offset=${lastOffset}&limit=50`);
+                const updatesData = await updatesResp.json();
+
+                if (updatesData.ok && Array.isArray(updatesData.result) && updatesData.result.length > 0) {
+                    let maxUpdateId = lastOffset - 1;
+
+                    for (const upd of updatesData.result) {
+                        if (upd.update_id > maxUpdateId) maxUpdateId = upd.update_id;
+
+                        // А) Обробка натискання inline-кнопки "✅ Замовлення видано"
+                        if (upd.callback_query) {
+                            const cb = upd.callback_query;
+                            const cbData = cb.data || '';
+
+                            if (cbData.startsWith('done:')) {
+                                const orderKey = cbData.slice(5);
+                                try {
+                                    // Видаляємо замовлення з бази даних Firebase, щоб не засмічувати базу
+                                    await remove(ref(rtdb, `orders/${orderKey}`));
+                                } catch (err) {
+                                    console.error('Помилка видалення замовлення з Firebase:', err);
+                                }
+
+                                // Підтверджуємо натискання в Telegram
+                                await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/answerCallbackQuery`, {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({
+                                        callback_query_id: cb.id,
+                                        text: '✅ Замовлення видано та видалено з бази!'
+                                    })
+                                });
+
+                                // Прибираємо кнопку та позначаємо чек як виданий
+                                if (cb.message && cb.message.chat) {
+                                    const oldText = cb.message.text || '';
+                                    await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/editMessageText`, {
+                                        method: 'POST',
+                                        headers: { 'Content-Type': 'application/json' },
+                                        body: JSON.stringify({
+                                            chat_id: cb.message.chat.id,
+                                            message_id: cb.message.message_id,
+                                            text: `${oldText}\n\n✅ <b>СТАТУС: ЗАМОВЛЕННЯ ВИДАНО</b> <i>(видалено з бази)</i>`,
+                                            parse_mode: 'HTML'
+                                        })
+                                    });
+                                }
+                            }
+                            continue;
+                        }
+
+                        // Б) Обробка текстових команд (/start та введення пароля)
+                        const msg = upd.message;
+                        if (!msg || !msg.text || !msg.chat) continue;
+
+                        const chatId = String(msg.chat.id);
+                        const text = msg.text.trim();
+
+                        if (text === '/start') {
+                            // Відповідаємо БЕЗ вказання пароля в чаті!
+                            await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                    chat_id: chatId,
+                                    text: '🔐 <b>Доступ до панелі баристи</b>\n\nВведіть секретний пароль адміністратора:',
+                                    parse_mode: 'HTML'
+                                })
+                            });
+                        } else if (text === ADMIN_COMMAND) {
+                            // Видаляємо повідомлення з паролем із чату для безпеки
+                            try {
+                                await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/deleteMessage`, {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({
+                                        chat_id: chatId,
+                                        message_id: msg.message_id
+                                    })
+                                });
+                            } catch (_) {}
+
+                            // Авторизуємо адміністратора та зберігаємо у Firebase
+                            adminChatIds.add(chatId);
+                            try {
+                                await set(ref(rtdb, `telegram_admins/${chatId}`), true);
+                            } catch (_) {}
+
+                            await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                    chat_id: chatId,
+                                    text: '✅ <b>Авторизацію підтверджено!</b>\n\nУсі нові замовлення миттєво приходитимуть сюди зі звуком та кнопкою видачі.',
+                                    parse_mode: 'HTML'
+                                })
+                            });
+                        }
+                    }
+
+                    // Фіксуємо останній оброблений update_id у Firebase
+                    if (maxUpdateId >= 0) {
+                        try {
+                            await set(ref(rtdb, 'telegram_meta/last_update_id'), maxUpdateId);
+                        } catch (_) {}
+                    }
+                }
+            } catch (e) {
+                console.warn('Помилка перевірки getUpdates:', e);
+            }
+
+            return Array.from(adminChatIds);
+        }
+
+        // Регулярна синхронізація (працює з будь-якого відкритого пристрою)
+        syncTelegramBot();
+        setInterval(syncTelegramBot, 5000);
+
+        // ==========================================
+        // 1. ДАНІ МЕНЮ (КАВА + ЧАЇ)
+        // ==========================================
+        const MENU_ITEMS = [
+            // Класика (усі по 5 грн, Віденська — 10 грн)
+            { id: 'latte', name: 'Лате', price: 5, category: 'classic', badge: 'Класика', icon: 'fa-mug-hot' },
+            { id: 'cappuccino', name: 'Капучино', price: 5, category: 'classic', badge: 'Класика', icon: 'fa-mug-saucer' },
+            { id: 'americano', name: 'Американо', price: 5, category: 'classic', badge: 'Класика', icon: 'fa-cup-togo' },
+            { id: 'espresso', name: 'Еспресо', price: 5, category: 'classic', badge: 'Класика', icon: 'fa-bolt' },
+            { id: 'viennese', name: 'Віденська кава', price: 10, category: 'classic', badge: 'Особливий рецепт', icon: 'fa-crown', isSpecial: true },
+
+            // Пряні (усі по 5 грн)
+            { id: 'ginger', name: 'Імбирна кава', price: 5, category: 'spiced', badge: 'Пряна', icon: 'fa-fire-flame-curved' },
+            { id: 'honey', name: 'Медова кава', price: 5, category: 'spiced', badge: 'Пряна', icon: 'fa-droplet' },
+            { id: 'cinnamon', name: 'Пряна з корицею', price: 5, category: 'spiced', badge: 'Пряна', icon: 'fa-wand-magic-sparkles' },
+            { id: 'caramel', name: 'Кава з карамеллю', price: 5, category: 'spiced', badge: 'Пряна', icon: 'fa-star' },
+            { id: 'ginger-honey', name: 'Імбирно-медова', price: 5, category: 'spiced', badge: 'Пряна', icon: 'fa-heart' },
+
+            // Ekclusive (10 грн)
+            { id: 'ekclusive', name: 'Ekclusive кава', price: 10, category: 'exclusive', badge: 'VIP Рецепт', icon: 'fa-gem', isSpecial: true },
+
+            // ЧАЇ (Усі по 0 грн, додатки тільки до чаю по 3 грн/шт)
+            { id: 'tea-black', name: 'Чорний чай', price: 0, category: 'tea', badge: 'Чай • 0 грн', icon: 'fa-leaf' },
+            { id: 'tea-green', name: 'Зелений чай', price: 0, category: 'tea', badge: 'Чай • 0 грн', icon: 'fa-seedling' },
+            { id: 'tea-bonus', name: 'Бонусний чай (рандом)', price: 0, category: 'tea', badge: 'Сюрприз дня • 0 грн', icon: 'fa-shuffle', isSpecial: true },
+            { id: 'tea-rooibos', name: 'Ройбуйс', price: 0, category: 'tea', badge: 'Чай • 0 грн', icon: 'fa-sun' },
+            { id: 'tea-mix', name: 'Мікс чай', price: 0, category: 'tea', badge: 'Чай • 0 грн', icon: 'fa-wand-sparkles' },
+            { id: 'tea-multifruit', name: 'Мультифрукт', price: 0, category: 'tea', badge: 'Чай • 0 грн', icon: 'fa-apple-whole' }
+        ];
+
+        // Безкоштовні додатки для КАВИ (додано Молоко)
+        const COFFEE_ADDONS = ['Імбир', 'Цукор', 'Кориця', 'Мед', 'Молоко'];
+
+        // Додатки тільки для ЧАЮ (3 грн за одну штуку)
+        const TEA_ADDONS = [
+            { name: 'Цукор', price: 3 },
+            { name: 'Мед', price: 3 }
+        ];
+
+        // Стан додатку
+        let cart = [];
+        let activeDrink = null;
+        let modalQty = 1;
+        let selectedAddons = new Set();
+
+        // ==========================================
+        // 2. РЕНДЕР КАРТОК МЕНЮ
+        // ==========================================
+        function renderMenuCards() {
+            const classicGrid = document.getElementById('grid-classic');
+            const spicedGrid = document.getElementById('grid-spiced');
+            const teaGrid = document.getElementById('grid-tea');
+
+            classicGrid.innerHTML = '';
+            spicedGrid.innerHTML = '';
+            teaGrid.innerHTML = '';
+
+            MENU_ITEMS.forEach(item => {
+                if (item.category === 'exclusive') return;
+
+                const isTea = item.category === 'tea';
+                const card = document.createElement('div');
+                card.className = `drink-card vision-glass rounded-3xl p-5 flex items-center justify-between gap-4 cursor-pointer group ${item.isSpecial ? (isTea ? 'border-emerald-400/50 bg-emerald-500/5' : 'border-gold-400/50 bg-gold-500/5') : ''}`;
+                card.onclick = () => window.openCustomizer(item.id);
+
+                card.onmousemove = (e) => {
+                    const rect = card.getBoundingClientRect();
+                    card.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
+                    card.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
+                };
+
+                const iconColorClass = isTea
+                    ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300'
+                    : (item.isSpecial ? 'bg-gold-400/20 border-gold-300/50 text-gold-300' : 'bg-white/5 border-white/10 text-gold-400');
+
+                const subtitleText = isTea
+                    ? (item.id === 'tea-bonus' ? '🎲 Рандомний смак від баристи' : '+ цукор / мед (3 грн)')
+                    : (item.isSpecial ? '★ Особливий рецепт' : '+ обрати додатки');
+
+                const priceDisplay = item.price === 0
+                    ? `<span class="text-xl sm:text-2xl font-extrabold text-emerald-300">0</span> <span class="text-xs text-emerald-400 font-bold ml-0.5">грн</span>`
+                    : `<span class="text-xl sm:text-2xl font-extrabold text-white">${item.price}</span> <span class="text-xs text-gold-400 font-bold ml-0.5">грн</span>`;
+
+                card.innerHTML = `
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-2xl ${iconColorClass} border flex items-center justify-center text-lg group-hover:scale-110 transition-transform">
+                            <i class="fa-solid ${item.icon}"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-serif text-xl sm:text-2xl font-bold text-white ${isTea ? 'group-hover:text-emerald-300' : 'group-hover:text-gold-300'} transition-colors leading-tight">
+                                ${item.name}
+                            </h3>
+                            <span class="text-[11px] font-semibold ${isTea ? 'text-emerald-300/80' : (item.isSpecial ? 'text-gold-300' : 'text-stone-400')}">
+                                ${subtitleText}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-3">
+                        <div class="text-right">
+                            ${priceDisplay}
+                        </div>
+                        <div class="w-9 h-9 rounded-xl ${isTea ? 'bg-emerald-500/15 group-hover:bg-emerald-400 text-emerald-300' : 'bg-gold-500/15 group-hover:bg-gold-400 text-gold-300'} group-hover:text-black flex items-center justify-center transition-all">
+                            <i class="fa-solid fa-plus text-xs"></i>
+                        </div>
+                    </div>
+                `;
+
+                if (item.category === 'classic') {
+                    classicGrid.appendChild(card);
+                } else if (item.category === 'spiced') {
+                    spicedGrid.appendChild(card);
+                } else if (item.category === 'tea') {
+                    teaGrid.appendChild(card);
+                }
+            });
+        }
+
+        // ==========================================
+        // 3. ФІЛЬТРАЦІЯ КАТЕГОРІЙ + ПЕРЕМИКАННЯ 3D-ТЕМИ (КАВА <-> ЧАЙ)
+        // ==========================================
+        window.filterCategory = function(category, btn) {
+            const isTeaMode = category === 'tea';
+
+            // Оновлюємо вигляд вкладок
+            document.querySelectorAll('.tab-btn').forEach(b => {
+                b.classList.remove(
+                    'active',
+                    'border-gold-400', 'bg-gold-500/20', 'text-gold-300',
+                    'border-emerald-400', 'bg-emerald-500/20', 'text-emerald-300'
+                );
+                b.classList.add('text-stone-300');
+            });
+
+            if (btn) {
+                btn.classList.remove('text-stone-300');
+                if (isTeaMode) {
+                    btn.classList.add('active', 'border-emerald-400', 'bg-emerald-500/20', 'text-emerald-300');
+                } else {
+                    btn.classList.add('active', 'border-gold-400', 'bg-gold-500/20', 'text-gold-300');
+                }
+            }
+
+            // Перемикаємо кольорову гаму сторінки та 3D-анімацію на фоні
+            const highlightEl = document.getElementById('hero-highlight');
+            const brandIcon = document.getElementById('brand-icon');
+            const brandTitle = document.getElementById('brand-title');
+            const heroBadgeIcon = document.getElementById('hero-badge-icon');
+            const heroBadgeText = document.getElementById('hero-badge-text');
+
+            if (isTeaMode) {
+                document.body.classList.add('tea-mode');
+                if (window.set3DTheme) window.set3DTheme('tea');
+                highlightEl.className = 'text-transparent bg-clip-text bg-gradient-to-r from-emerald-300 via-teal-400 to-green-500 italic transition-all duration-500';
+                brandIcon.className = 'fa-solid fa-leaf theme-accent-text text-lg';
+                brandTitle.textContent = 'ЧАЮ МЕНЮ';
+                heroBadgeIcon.className = 'fa-solid fa-leaf';
+                heroBadgeText.textContent = 'Ароматні безкоштовні чаї • заварюємо за 2 хвилини';
+            } else {
+                document.body.classList.remove('tea-mode');
+                if (window.set3DTheme) window.set3DTheme('coffee');
+                highlightEl.className = 'text-transparent bg-clip-text bg-gradient-to-r from-gold-300 via-gold-400 to-amber-600 italic transition-all duration-500';
+                brandIcon.className = 'fa-solid fa-mug-hot theme-accent-text text-lg';
+                brandTitle.textContent = 'КАВИ МЕНЮ';
+                heroBadgeIcon.className = 'fa-solid fa-sparkles';
+                heroBadgeText.textContent = 'Свіжозварена кава та ароматний чай за 2 хвилини';
+            }
+
+            // Показуємо потрібні секції меню
+            document.querySelectorAll('.menu-section').forEach(sec => {
+                const secCat = sec.dataset.category;
+                if (category === 'all') {
+                    sec.classList.remove('hidden');
+                } else if (category === 'tea') {
+                    sec.classList.toggle('hidden', secCat !== 'tea');
+                } else {
+                    // Для кавових вкладок показуємо відповідну категорію + блок безкоштовних додатків до кави
+                    const show = secCat === category || secCat === 'coffee-addons';
+                    sec.classList.toggle('hidden', !show);
+                }
+            });
+        };
+
+        // ==========================================
+        // 4. КОНСТРУКТОР НАПОЮ ТА ДОДАТКІВ
+        // ==========================================
+        window.openCustomizer = function(itemId) {
+            activeDrink = MENU_ITEMS.find(i => i.id === itemId);
+            if (!activeDrink) return;
+
+            modalQty = 1;
+            selectedAddons.clear();
+
+            const isTea = activeDrink.category === 'tea';
+            document.getElementById('cust-title').textContent = activeDrink.name;
+            document.getElementById('cust-badge').textContent = activeDrink.badge;
+            document.getElementById('cust-qty').textContent = modalQty;
+
+            const hintEl = document.getElementById('cust-addons-hint');
+            if (isTea) {
+                hintEl.textContent = '3 грн за 1 штуку';
+                hintEl.className = 'text-xs text-amber-300 font-bold';
+            } else {
+                hintEl.textContent = 'Усе по 0 грн';
+                hintEl.className = 'text-xs text-emerald-400 font-bold';
+            }
+
+            const grid = document.getElementById('cust-addons-grid');
+            grid.innerHTML = '';
+
+            if (isTea) {
+                // Додатки тільки для чаю (Цукор або Мед по 3 грн за штучку)
+                TEA_ADDONS.forEach(opt => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'text-left px-3.5 py-3 rounded-2xl border border-white/10 bg-black/50 text-stone-300 text-xs font-bold hover:border-emerald-400/50 transition-all flex items-center justify-between cursor-pointer';
+                    btn.innerHTML = `<span>${opt.name} <span class="text-amber-300">(+3 грн)</span></span><i class="fa-solid fa-plus text-[10px] text-emerald-400"></i>`;
+                    btn.onclick = () => {
+                        if (selectedAddons.has(opt.name)) {
+                            selectedAddons.delete(opt.name);
+                            btn.classList.remove('border-emerald-400', 'bg-emerald-500/20', 'text-emerald-200');
+                            btn.querySelector('i').className = 'fa-solid fa-plus text-[10px] text-emerald-400';
+                        } else {
+                            selectedAddons.add(opt.name);
+                            btn.classList.add('border-emerald-400', 'bg-emerald-500/20', 'text-emerald-200');
+                            btn.querySelector('i').className = 'fa-solid fa-check text-[10px] text-emerald-300';
+                        }
+                        updateModalPrice();
+                    };
+                    grid.appendChild(btn);
+                });
+            } else {
+                // Безкоштовні додатки для кави (включно з Молоком)
+                COFFEE_ADDONS.forEach(opt => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'text-left px-3.5 py-3 rounded-2xl border border-white/10 bg-black/50 text-stone-300 text-xs font-bold hover:border-gold-400/50 transition-all flex items-center justify-between cursor-pointer';
+                    btn.innerHTML = `<span>${opt}</span><i class="fa-solid fa-plus text-[10px] text-gold-400"></i>`;
+                    btn.onclick = () => {
+                        if (selectedAddons.has(opt)) {
+                            selectedAddons.delete(opt);
+                            btn.classList.remove('border-gold-400', 'bg-gold-500/20', 'text-gold-200');
+                            btn.querySelector('i').className = 'fa-solid fa-plus text-[10px] text-gold-400';
+                        } else {
+                            selectedAddons.add(opt);
+                            btn.classList.add('border-gold-400', 'bg-gold-500/20', 'text-gold-200');
+                            btn.querySelector('i').className = 'fa-solid fa-check text-[10px] text-emerald-400';
+                        }
+                        updateModalPrice();
+                    };
+                    grid.appendChild(btn);
+                });
+            }
+
+            updateModalPrice();
+            const modal = document.getElementById('customizer-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.closeCustomizer = function() {
+            const modal = document.getElementById('customizer-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.changeModalQty = function(delta) {
+            modalQty = Math.max(1, modalQty + delta);
+            document.getElementById('cust-qty').textContent = modalQty;
+            updateModalPrice();
+        };
+
+        function getUnitPriceWithAddons() {
+            if (!activeDrink) return 0;
+            const addonsExtra = activeDrink.category === 'tea' ? selectedAddons.size * 3 : 0;
+            return activeDrink.price + addonsExtra;
+        }
+
+        function updateModalPrice() {
+            const unitPrice = getUnitPriceWithAddons();
+            document.getElementById('cust-price-btn').textContent = `${unitPrice * modalQty} грн`;
+        }
+
+        window.confirmAddToCart = function() {
+            const isTea = activeDrink.category === 'tea';
+            const addonsArray = Array.from(selectedAddons).sort();
+            const addonsKey = isTea && addonsArray.length > 0
+                ? addonsArray.map(a => `${a} (+3 грн)`).join(', ')
+                : addonsArray.join(', ');
+
+            const unitPrice = getUnitPriceWithAddons();
+            const existingIndex = cart.findIndex(c => c.id === activeDrink.id && c.addons === addonsKey);
+
+            if (existingIndex > -1) {
+                cart[existingIndex].qty += modalQty;
+            } else {
+                cart.push({
+                    id: activeDrink.id,
+                    name: activeDrink.name,
+                    price: unitPrice,
+                    qty: modalQty,
+                    addons: addonsKey
+                });
+            }
+
+            closeCustomizer();
+            updateCartUI();
+            showToast(`«${activeDrink.name}» додано у чек`);
+        };
+
+        // ==========================================
+        // 5. ОНОВЛЕННЯ ІНТЕРФЕЙСУ МИТТЄВОГО ЧЕКУ
+        // ==========================================
+        function updateCartUI() {
+            const container = document.getElementById('cart-items-container');
+            const emptyState = document.getElementById('empty-cart-state');
+            const formSection = document.getElementById('checkout-form-section');
+            const clearBtn = document.getElementById('clear-cart-btn');
+            const mobileBar = document.getElementById('mobile-cart-bar');
+
+            container.querySelectorAll('.cart-row').forEach(el => el.remove());
+
+            if (cart.length === 0) {
+                emptyState.classList.remove('hidden');
+                formSection.classList.add('hidden');
+                clearBtn.classList.add('hidden');
+                mobileBar.classList.add('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            formSection.classList.remove('hidden');
+            clearBtn.classList.remove('hidden');
+            mobileBar.classList.remove('hidden');
+
+            let totalQty = 0;
+            let totalPrice = 0;
+
+            cart.forEach((item, index) => {
+                totalQty += item.qty;
+                totalPrice += item.price * item.qty;
+
+                const row = document.createElement('div');
+                row.className = 'cart-row rounded-2xl bg-black/55 border border-white/10 p-3.5 flex items-center justify-between gap-3';
+                row.innerHTML = `
+                    <div class="min-w-0 flex-1">
+                        <div class="font-bold text-sm text-white truncate">${item.name}</div>
+                        <div class="text-[11px] ${item.addons ? 'text-emerald-300' : 'text-stone-500'} truncate">
+                            ${item.addons ? `+ ${item.addons}` : 'Без додатків'}
+                        </div>
+                        <div class="text-xs font-extrabold theme-accent-text mt-1">${item.price * item.qty} грн</div>
+                    </div>
+
+                    <div class="flex items-center gap-2 bg-white/5 rounded-xl p-1">
+                        <button onclick="updateCartItemQty(${index}, -1)" class="w-7 h-7 rounded-lg hover:bg-white/10 text-stone-300 flex items-center justify-center cursor-pointer">
+                            <i class="fa-solid fa-minus text-[10px]"></i>
+                        </button>
+                        <span class="text-xs font-extrabold text-white w-5 text-center">${item.qty}</span>
+                        <button onclick="updateCartItemQty(${index}, 1)" class="w-7 h-7 rounded-lg hover:bg-white/10 text-stone-300 flex items-center justify-center cursor-pointer">
+                            <i class="fa-solid fa-plus text-[10px]"></i>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+
+            document.getElementById('cart-total-count').textContent = `${totalQty} ${getDrinksWord(totalQty)}`;
+            document.getElementById('cart-total-price').textContent = totalPrice;
+            document.getElementById('mobile-badge-count').textContent = totalQty;
+            document.getElementById('mobile-badge-price').textContent = `${totalPrice} грн`;
+        }
+
+        function getDrinksWord(n) {
+            if (n === 1) return 'напій';
+            if (n >= 2 && n <= 4) return 'напої';
+            return 'напоїв';
+        }
+
+        window.updateCartItemQty = function(index, delta) {
+            cart[index].qty += delta;
+            if (cart[index].qty <= 0) cart.splice(index, 1);
+            updateCartUI();
+        };
+
+        window.clearCart = function() {
+            cart = [];
+            updateCartUI();
+        };
+
+        window.scrollToCheckout = function() {
+            document.getElementById('checkout-panel').scrollIntoView({ behavior: 'smooth' });
+        };
+
+        window.clearNameError = function() {
+            const input = document.getElementById('customer-name');
+            const err = document.getElementById('name-error-msg');
+            input.classList.remove('border-rose-500', 'shake-error');
+            err.classList.add('hidden');
+        };
+
+        // ==========================================
+        // 6. ОФОРМЛЕННЯ ЗАМОВЛЕННЯ (FIREBASE + TELEGRAM PUSH З КНОПКОЮ ВИДАЧІ)
+        // ==========================================
+        window.placeOrder = async function() {
+            if (cart.length === 0) return;
+
+            const nameInput = document.getElementById('customer-name');
+            const wishesInput = document.getElementById('customer-wishes');
+            const customerName = nameInput.value.trim();
+            const customerWishes = wishesInput.value.trim();
+
+            if (!customerName) {
+                nameInput.classList.add('border-rose-500', 'shake-error');
+                document.getElementById('name-error-msg').classList.remove('hidden');
+                nameInput.focus();
+                setTimeout(() => nameInput.classList.remove('shake-error'), 450);
+                return;
+            }
+
+            const btn = document.getElementById('submit-order-btn');
+            const originalHTML = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> <span>Відправляємо баристі...</span>`;
+
+            const orderNumber = Math.floor(100 + Math.random() * 900);
+            const totalSum = cart.reduce((acc, item) => acc + item.price * item.qty, 0);
+            const timestamp = new Date().toLocaleString('uk-UA');
+            const orderKey = `order_${orderNumber}_${Date.now()}`;
+
+            const orderPayload = {
+                orderKey,
+                orderNumber,
+                customerName,
+                wishes: customerWishes || 'Без побажань',
+                items: cart.map(i => ({
+                    name: i.name,
+                    qty: i.qty,
+                    price: i.price,
+                    addons: i.addons || 'Без додатків'
+                })),
+                totalPrice: totalSum,
+                status: 'Готуємо',
+                createdAt: timestamp,
+                createdAtMs: Date.now()
+            };
+
+            let firebaseSaved = false;
+            let telegramSent = false;
+
+            // 1) Запис у Firebase Realtime Database (kava-8218b)
+            try {
+                const orderRef = ref(rtdb, `orders/${orderKey}`);
+                await set(orderRef, orderPayload);
+                firebaseSaved = true;
+            } catch (err) {
+                console.error('Firebase save error:', err);
+            }
+
+            // 2) Відправляємо Push у Telegram з інтерактивною кнопкою "✅ Замовлення видано"
+            try {
+                const adminIds = await syncTelegramBot();
+
+                if (adminIds.length > 0) {
+                    const itemsText = orderPayload.items.map((item, idx) => {
+                        const addonsLine = item.addons !== 'Без додатків' ? `\n   └ ➕ Додатки: <i>${item.addons}</i>` : '';
+                        return `${idx + 1}. <b>${item.name}</b> × ${item.qty} шт. (${item.price * item.qty} грн)${addonsLine}`;
+                    }).join('\n');
+
+                    const message = 
+`☕️ <b>НОВЕ ЗАМОВЛЕННЯ #${orderNumber}</b>
+━━━━━━━━━━━━━━━━━━
+👤 <b>Клієнт:</b> ${escapeHtml(customerName)}
+💰 <b>Сума:</b> ${totalSum} грн
+
+📋 <b>Склад чеку:</b>
+${itemsText}
+
+💬 <b>Побажання:</b> ${escapeHtml(customerWishes || 'Немає')}
+🕒 <i>${timestamp}</i>`;
+
+                    const tgUrl = `https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`;
+                    const results = await Promise.all(adminIds.map(async (chatId) => {
+                        const resp = await fetch(tgUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                chat_id: chatId,
+                                text: message,
+                                parse_mode: 'HTML',
+                                disable_notification: false,
+                                reply_markup: {
+                                    inline_keyboard: [[
+                                        { text: '✅ Замовлення видано', callback_data: `done:${orderKey}` }
+                                    ]]
+                                }
+                            })
+                        });
+                        const data = await resp.json();
+                        return data.ok === true;
+                    }));
+
+                    telegramSent = results.some(ok => ok);
+                }
+            } catch (err) {
+                console.error('Telegram Push error:', err);
+            }
+
+            btn.disabled = false;
+            btn.innerHTML = originalHTML;
+
+            showOrderSuccessScreen(orderPayload, firebaseSaved, telegramSent);
+
+            cart = [];
+            wishesInput.value = '';
+            updateCartUI();
+        };
+
+        function escapeHtml(str) {
+            return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+        }
+
+        function showOrderSuccessScreen(order, firebaseSaved, telegramSent) {
+            document.getElementById('order-number-display').textContent = `#${order.orderNumber}`;
+            document.getElementById('order-customer-display').textContent = order.customerName;
+
+            const summaryBox = document.getElementById('order-summary-box');
+            summaryBox.innerHTML = order.items.map(i => `
+                <div class="flex justify-between items-start border-b border-white/5 pb-2 last:border-b-0 last:pb-0">
+                    <div>
+                        <span class="font-bold text-white">${i.name} × ${i.qty}</span>
+                        <div class="text-emerald-300 text-[11px]">${i.addons}</div>
+                    </div>
+                    <span class="font-extrabold text-white">${i.price * i.qty} грн</span>
+                </div>
+            `).join('') + `
+                <div class="pt-2 border-t border-white/15 flex justify-between text-xs font-extrabold theme-accent-text">
+                    <span>Побажання: ${escapeHtml(order.wishes)}</span>
+                    <span>Разом: ${order.totalPrice} грн</span>
+                </div>
+            `;
+
+            const badgesBox = document.getElementById('delivery-status-badges');
+            badgesBox.innerHTML = `
+                <span class="px-3 py-1 rounded-full ${firebaseSaved ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30' : 'bg-amber-500/15 text-amber-300 border-amber-400/30'} border">
+                    <i class="fa-solid fa-database mr-1"></i> ${firebaseSaved ? 'Записано в базу' : 'Локальний чек'}
+                </span>
+                <span class="px-3 py-1 rounded-full ${telegramSent ? 'bg-sky-500/15 text-sky-300 border-sky-400/30' : 'bg-gold-500/15 text-gold-300 border-gold-400/30'} border">
+                    <i class="fa-brands fa-telegram mr-1"></i> ${telegramSent ? 'Передано баристі' : 'Прийнято в роботу'}
+                </span>
+            `;
+
+            const modal = document.getElementById('success-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        window.closeSuccessModal = function() {
+            const modal = document.getElementById('success-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        function showToast(text) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-text').textContent = text;
+            toast.classList.remove('hidden');
+            toast.classList.add('flex');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('flex');
+            }, 2800);
+        }
+
+        renderMenuCards();
+        updateCartUI();
+    </script>
+</body>
+</html>
